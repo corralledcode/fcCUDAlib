@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 4.4)
 project(fcCUDAlib CUDA)
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(WIN32 OR MSVC)
+    # nvcc supports up to C++20 in recent CUDA versions (use 17 or 20)
+    set(CMAKE_CUDA_STANDARD 20)
+    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+endif ()
 
 # Allows users to set the path in CLion's CMake GUI without editing CMakeLists.txt
 set(MAIN_APP_INCLUDE_DIR "" CACHE PATH "Path to flagcalc's include directory")
@@ -27,7 +34,12 @@ add_library(fcCUDAlib SHARED library.cu
         metrics.cu
         metrics.cuh)
 
+if(WIN32)
+    set(MAIN_APP_LIB "" CACHE FILEPATH "Path to flagcalc.lib")
+    target_link_libraries(fcCUDAlib PRIVATE "${MAIN_APP_LIB}")
+endif()
 find_package(CUDAToolkit REQUIRED)
+
 
 target_link_libraries(fcCUDAlib PRIVATE CUDA::cudart)
 
