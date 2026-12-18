@@ -19,6 +19,7 @@
 #include <cstdint>
 
 #include "metrics.cuh"
+#include "shortestpath.cuh"
 
 
 __device__ int warp_popc(uint32_t word) {
@@ -214,4 +215,5 @@ PLUGIN_EXPORT
 void register_plugin(PameasContext& ctx) {
     ctx.tallyFactory.registerClass<CUDAomegat>();
     ctx.tupleFactory.registerClass<CUDAmetricsp>();
+    ctx.tupleFactory.registerClass<CUDAallpairsshortestpathtuple>();
 }

@@ -32,7 +32,9 @@ endif()
 add_library(fcCUDAlib SHARED library.cu
         library.cuh
         metrics.cu
-        metrics.cuh)
+        metrics.cuh
+        shortestpath.cu
+        shortestpath.cuh)
 
 if(WIN32)
     set(MAIN_APP_LIB "" CACHE FILEPATH "Path to flagcalc.lib")
