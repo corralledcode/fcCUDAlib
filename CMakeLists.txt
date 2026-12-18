@@ -34,7 +34,9 @@ add_library(fcCUDAlib SHARED library.cu
         metrics.cu
         metrics.cuh
         shortestpath.cu
-        shortestpath.cuh)
+        shortestpath.cuh
+        cliquecount.cu
+        cliquecount.cuh)
 
 if(WIN32)
     set(MAIN_APP_LIB "" CACHE FILEPATH "Path to flagcalc.lib")

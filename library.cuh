@@ -44,7 +44,7 @@ int solve_max_clique_gpu(const std::vector<std::vector<int>>& raw_adj);
 class CUDAomegat : public tally
 {
 public:
-    int takemeas(neighborstype* ns, const params& ps) override
+    LONGINT takemeas(neighborstype* ns, const params& ps) override
     {
         auto g = ns->g;
         std::vector<std::vector<int>> matrix(g->dim, std::vector<int>(g->dim, 0));
@@ -57,7 +57,7 @@ public:
         auto res = solve_max_clique_gpu(matrix);
         return res;
     }
-    int takemeas( const int idx, const params& ps )  override {
+    LONGINT takemeas( const int idx, const params& ps )  override {
         return takemeas((*rec->nsptrs)[idx],ps);
     }
     CUDAomegat(mrecords* recin) : tally(recin,"CUDAomegat","Clique number on CUDA") {}

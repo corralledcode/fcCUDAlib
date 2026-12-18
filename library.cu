@@ -18,6 +18,7 @@
 #include <cuda_runtime.h>
 #include <cstdint>
 
+#include "cliquecount.cuh"
 #include "metrics.cuh"
 #include "shortestpath.cuh"
 
@@ -216,4 +217,5 @@ void register_plugin(PameasContext& ctx) {
     ctx.tallyFactory.registerClass<CUDAomegat>();
     ctx.tupleFactory.registerClass<CUDAmetricsp>();
     ctx.tupleFactory.registerClass<CUDAallpairsshortestpathtuple>();
+    ctx.tallyFactory.registerClass<CUDAncliquecounttally>();
 }
