@@ -13,7 +13,7 @@ endif ()
 # Allows users to set the path in CLion's CMake GUI without editing CMakeLists.txt
 set(MAIN_APP_INCLUDE_DIR "" CACHE PATH "Path to flagcalc's include directory")
 
-add_compile_definitions("LONGINT=long int")
+add_compile_definitions("LONGINT=long long int")
 
 if(NOT EXISTS "${MAIN_APP_INCLUDE_DIR}/PluginAPI.h")
     message(FATAL_ERROR "Set MAIN_APP_INCLUDE_DIR to the folder containing PluginAPI.h")

@@ -84,7 +84,7 @@ public:
         auto h_adj = pack_adj_matrix_flat<bool>(g->adjacencymatrix, V);
 
         uint64_t total = count_n_cliques_gpu(V, h_adj, n);
-        auto res = int(total); // static_cast<unsigned long long>(total);
+        auto res = (LONGINT)total; // static_cast<unsigned long long>(total);
         return res;
     }
     LONGINT takemeas( const int idx, const params& ps )  override {
