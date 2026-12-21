@@ -29,6 +29,7 @@ if(NOT EXISTS "${MAIN_APP_INCLUDE_DIR}/PluginAPI.h")
     message(FATAL_ERROR "Set MAIN_APP_INCLUDE_DIR to the folder containing PluginAPI.h")
 endif()
 
+
 add_library(fcCUDAlib SHARED library.cu
         library.cuh
         metrics.cu
@@ -36,7 +37,14 @@ add_library(fcCUDAlib SHARED library.cu
         shortestpath.cu
         shortestpath.cuh
         cliquecount.cu
-        cliquecount.cuh)
+        cliquecount.cuh
+        cudameas.cu
+        cuda.cu
+        cuda.cuh
+        cudaengine.cu
+        cudaengine.cuh
+        cudagraph.cu
+        cudagraph.cuh)
 
 if(WIN32)
     set(MAIN_APP_LIB "" CACHE FILEPATH "Path to flagcalc.lib")
@@ -61,4 +69,8 @@ target_include_directories(fcCUDAlib PRIVATE "${MAIN_APP_INCLUDE_DIR}")
 set_target_properties(fcCUDAlib PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${MAIN_APP_PLUGIN_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${MAIN_APP_PLUGIN_DIR}" # Required for .dll on Windows
+)
+
+set_target_properties(fcCUDAlib PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
 )

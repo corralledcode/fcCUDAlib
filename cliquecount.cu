@@ -5,6 +5,7 @@
 #include "cliquecount.cuh"
 
 #include <cuda_runtime.h>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -124,7 +125,7 @@ uint64_t count_n_cliques_gpu(int V, const std::vector<uint32_t>& h_adj, int n) {
         for (int w = 0; w < WORDS; ++w) {
             uint32_t bits = h_adj[u * WORDS + w];
             while (bits) {
-                int b = __builtin_ctz(bits);
+                int b = std::countr_zero(bits);
                 int v = (w << 5) + b;
                 if (u < v && v < V) {
                     h_edges.push_back({u, v});

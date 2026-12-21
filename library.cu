@@ -19,6 +19,7 @@
 #include <cstdint>
 
 #include "cliquecount.cuh"
+#include "cudameas.cu"
 #include "metrics.cuh"
 #include "shortestpath.cuh"
 
@@ -218,4 +219,9 @@ void register_plugin(PameasContext& ctx) {
     ctx.tupleFactory.registerClass<CUDAmetricsp>();
     ctx.tupleFactory.registerClass<CUDAallpairsshortestpathtuple>();
     ctx.tallyFactory.registerClass<CUDAncliquecounttally>();
+    ctx.tupleFactory.registerClass<CUDAnwalksbetweentuple>();
+    ctx.tupleFactory.registerClass<CUDAConnvtuple>();
+    ctx.tallyFactory.registerClass<CUDAncliquecounttally>();
+    ctx.setFactory.registerClass<CUDAConnset>();
+
 }

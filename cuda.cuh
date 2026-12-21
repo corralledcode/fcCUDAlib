@@ -1,0 +1,639 @@
+//
+// Created by peterglenn on 5/4/25.
+//
+
+#ifndef CUDA_CUH
+#define CUDA_CUH
+
+// #include "config.h"
+
+#include "fcmath.h"
+
+// #define CUDADEBUG
+// #define CUDADEBUG2
+#define GPUQUANTFASTDIM 3
+// #define CUDAFORCOMPUTENEIGHBORSLIST
+// #define CUDAFORCOMPUTENEIGHBORSLISTENMASSE
+
+
+
+struct CUDAvalms;
+
+struct CUDAgraph {
+    int dim;
+    bool* adjacencymatrix;
+};
+
+
+struct CUDAneighbors
+{
+    CUDAgraph* g;
+    int* neighborslist;
+    int* degrees;
+    int maxdegree;
+    int* nonneighborslist;
+};
+
+
+using CUDAvalmsptr = int;
+
+using CUDAvalsptr = int;
+
+struct CUDAseti
+{
+    measuretype st;
+    CUDAvalsptr ptr;
+    unsigned int sz;
+};
+
+union CUDAvals
+{
+    LONGINT iv;
+    bool bv;
+    double dv;
+    CUDAseti seti;
+};
+
+struct CUDAvalms
+{
+    measuretype t = mtbool;
+    CUDAvals v;
+
+    /*
+    CUDAvalms operator=(const valms& a1)
+    {
+        CUDAvalms a2;
+        a2.t = a1.t;
+        switch (a1.t) {
+        case measuretype::mtcontinuous:
+            a2.v.dv = a1.v.dv;
+            break;
+        case measuretype::mtdiscrete:
+            a2.v.iv = a1.v.iv;
+            break;
+        case measuretype::mtbool:
+            a2.v.bv = a1.v.bv;
+            break;
+        default:
+            std::cout << "Not yet implemented operator = between CUDAvalms and valms type\n";
+            break;
+        }
+        return a2;
+    }*/
+
+};
+
+
+struct CUDAfv {
+    CUDAvalms v;
+    // litstruct lit;
+    // fnstruct fns;
+    // std::vector<qclass*> qcs;
+    // formulaclass* criterion;
+    // variablestruct vs;
+    // setstruct ss;
+    // bool subgraph;
+};
+
+
+
+struct CUDAfc;
+
+using CUDAfcptr = int;
+
+enum class CUDAnamedvariabletype  {cnvfcvalue, cnvsuperset, cnvalias, cnvvalue, cnvcudafast};
+
+union CUDAnamedvariables
+{
+    CUDAfcptr fcv;
+    CUDAfcptr superset;
+    CUDAfcptr alias;
+    CUDAvalms v;
+    int CUDAfast;
+};
+
+
+using CUDAnamedvariableptr = int;
+
+inline class stringlookupclass
+{
+public:
+    std::vector<std::string> strings;
+    std::vector<int> indices;
+    int lookup(std::string s)
+    {
+        int i = 0;
+        bool found = false;
+        while (i < strings.size())
+            if (strings[i] == s)
+            {
+                found = true;
+                return indices[i];
+            } else i++;
+        return -1;
+    }
+} stringlookup {};
+
+struct CUDAnamedvariable
+{
+    // stringptr nm = -1;
+
+    bool bound = false;
+    unsigned int l = 0;
+
+    CUDAnamedvariabletype t = CUDAnamedvariabletype::cnvvalue;
+    CUDAnamedvariables ufc {};
+    CUDAnamedvariableptr next {};
+
+};
+
+struct CUDAextendedcontext;
+
+union CUDAfunction
+{
+    bool (*fnbool)(const CUDAextendedcontext&, const CUDAvalms*);
+    LONGINT (*fndiscrete)(const CUDAextendedcontext&, const CUDAvalms*);
+    double (*fncontinuous)(const CUDAextendedcontext&, const CUDAvalms*);
+    CUDAseti (*fnset)(const CUDAextendedcontext&, const CUDAvalms*);
+    CUDAseti (*fntuple)(const CUDAextendedcontext&, const CUDAvalms*);
+};
+
+struct CUDAliteral
+{
+    // stringptr nm = -1;
+    bool bound = false;
+    unsigned int l = 0;
+
+    measuretype t = measuretype::mtcontinuous;
+    CUDAnamedvariableptr inputvariabletypesptr = -1;
+
+    CUDAfunction function;
+
+};
+
+using CUDAliteralptr = int;
+
+struct CUDAfc
+{
+    CUDAfcptr fcleft;
+    CUDAfcptr fcright;
+    CUDAfcptr criterion;
+    CUDAfv v;
+    formulaoperator fo;
+    CUDAnamedvariableptr namedvar;
+    CUDAliteralptr literal; // includes fns.fn
+};
+
+using CUDAvdimn = LONGINT[GPUQUANTFASTDIM];
+
+struct CUDAextendedcontext
+{
+
+    CUDAfc* CUDAfcarray;
+    unsigned int CUDAfcarraysize;
+    CUDAfcptr fctop;
+
+    CUDAnamedvariable* namedvararray;
+    unsigned int namedvararraysize;
+
+    void* CUDAvalsarray;
+    unsigned int CUDAvalsarraysize;
+
+    CUDAnamedvariable* CUDAcontext;
+    unsigned int CUDAcontextsize;
+    CUDAnamedvariableptr contextoffset;
+
+    CUDAliteral* CUDAliteralarray;
+    unsigned int CUDAliteralarraysize;
+
+    CUDAvdimn fastn;
+    unsigned int numfastn;
+
+    CUDAgraph g;
+    CUDAneighbors ns;
+};
+
+
+struct CUDAdataspace
+{
+    void* data;
+    bool needsdelete = false;
+    unsigned int sz;
+    unsigned int szfactor = sizeof(bool);
+};
+
+class CUDAdataspaces
+{
+public:
+    std::vector<std::pair<std::string,CUDAnamedvariableptr>> Cnames {};
+    std::vector<CUDAdataspace> Csv {};
+    std::vector<CUDAnamedvariable> Cnvv {};
+    std::vector<CUDAfc> Cfcv {};
+    CUDAfcptr fctop;
+    std::vector<CUDAliteral> Clv {};
+    std::vector<CUDAnamedvariable> Ccv {}; // CUDAcontext
+
+    graphtype* g;
+    neighborstype* ns;
+
+    unsigned int totalsz = 0;
+
+    void clear()
+    {
+        for (auto p : Csv)
+        {
+            if (p.needsdelete)
+                delete p.data;
+        }
+        Csv.clear();
+        totalsz = 0;
+        Cnvv.clear();
+        Cfcv.clear();
+        Clv.clear();
+        Ccv.clear();
+    }
+
+    bool checktotalsz()
+    {
+        unsigned int temptotalsz = 0;
+        for (auto Cds : Csv)
+            temptotalsz += Cds.sz * Cds.szfactor;
+        return temptotalsz == totalsz;
+    }
+
+    void mergeCUDAdataspaces( CUDAdataspaces& Cdstarget )
+    {
+        for (auto Cds : Csv)
+            Cdstarget.Csv.insert(Cdstarget.Csv.begin(),Cds);
+        Cdstarget.totalsz += totalsz;
+        for (auto Cnv : Cnvv)
+            Cdstarget.Cnvv.insert( Cdstarget.Cnvv.begin(), Cnv );
+        for (auto Cfc : Cfcv)
+            Cdstarget.Cfcv.insert(Cdstarget.Cfcv.begin(), Cfc );
+        Cdstarget.fctop = fctop;
+        for (auto Cl : Clv)
+            Cdstarget.Clv.insert( Cdstarget.Clv.begin(), Cl );
+        for (auto Cc : Ccv)
+            Cdstarget.Ccv.insert( Cdstarget.Ccv.begin(), Cc );
+        Cdstarget.g = g;
+    }
+
+    void copyCUDAdataspaces( CUDAdataspaces& Cdstarget )
+    {
+        Cdstarget.clear();
+        for (auto Cds : Csv)
+            Cdstarget.Csv.push_back(Cds);
+        Cdstarget.totalsz = totalsz;
+        for (auto Cnv : Cnvv)
+            Cdstarget.Cnvv.push_back( Cnv );
+        for (auto Cfc : Cfcv)
+            Cdstarget.Cfcv.push_back(Cfc );
+        Cdstarget.fctop = fctop;
+        for (auto Cl : Clv)
+            Cdstarget.Clv.push_back( Cl );
+        for (auto Cc : Ccv)
+            Cdstarget.Ccv.push_back( Cc );
+        Cdstarget.g = g;
+        Cdstarget.ns = ns;
+    }
+
+    void populateCUDAecvolatileonly( CUDAextendedcontext& Cec )
+    {
+        if (!checktotalsz())
+        {
+            std::cout << "Error in CUDAdataspace bookkeeping\n";
+            exit(1);
+        }
+        auto oldvals = Cec.CUDAvalsarray;
+        auto oldsz = Cec.CUDAvalsarraysize;
+        Cec.CUDAvalsarraysize = totalsz + oldsz;
+        Cec.CUDAvalsarray = new CUDAdataspace[totalsz + oldsz];
+        memcpy(Cec.CUDAvalsarray, oldvals, oldsz);
+        CUDAvalsptr i = oldsz;
+        for (auto v : Csv)
+        {
+            void* ptr = static_cast<void*>(static_cast<char*>(Cec.CUDAvalsarray) + i);
+            // void* ptr = Cec.CUDAvalsarray + i;
+            if (v.data)
+                memcpy(ptr,v.data,v.sz*v.szfactor);
+            i += v.sz * v.szfactor;
+        }
+        if (oldsz)
+            delete [] oldvals;
+
+        //
+
+        if (Cec.CUDAcontextsize > 0)
+            delete[] Cec.CUDAcontext;
+
+        Cec.CUDAcontextsize = Ccv.size();
+        Cec.CUDAcontext = new CUDAnamedvariable[Cec.CUDAcontextsize];
+        i = 0;
+        for (auto v : Ccv)
+            Cec.CUDAcontext[i++] = v;
+
+        //
+
+        if (Cec.namedvararraysize > 0)
+            delete[] Cec.namedvararray;
+
+        Cec.namedvararraysize = Cnvv.size();
+        Cec.namedvararray = new CUDAnamedvariable[Cec.namedvararraysize];
+        i = 0;
+        for (auto v : Cnvv)
+            Cec.namedvararray[i++] = v;
+
+    }
+
+
+    void populateCUDAec( CUDAextendedcontext& Cec )
+    {
+        populateCUDAecvolatileonly( Cec );
+
+        //
+        int i;
+
+        if (Cec.CUDAfcarraysize > 0)
+            delete[] Cec.CUDAfcarray;
+        Cec.CUDAfcarraysize = Cfcv.size();
+        Cec.CUDAfcarray = new CUDAfc[Cec.CUDAfcarraysize];
+        i = 0;
+        for (auto fc : Cfcv)
+            Cec.CUDAfcarray[i++] = fc;
+        Cec.fctop = fctop;
+
+        //
+
+        if (Cec.CUDAliteralarraysize > 0)
+            delete[] Cec.CUDAliteralarray;
+        Cec.CUDAliteralarraysize = Clv.size();
+        Cec.CUDAliteralarray = new CUDAliteral[Cec.CUDAliteralarraysize];
+        i = 0;
+        for (auto l : Clv)
+            Cec.CUDAliteralarray[i++] = l;
+
+        //
+
+        Cec.g.adjacencymatrix = g->adjacencymatrix;
+        Cec.g.dim = g->dim;
+        Cec.ns.maxdegree = ns->maxdegree;
+        Cec.ns.neighborslist = ns->neighborslist;
+        Cec.ns.nonneighborslist = ns->nonneighborslist;
+        Cec.ns.degrees = ns->degrees;
+    }
+};
+
+
+void flattencontextforCUDA( const namedparams& context, const unsigned int offset, CUDAdataspaces* Cdss, CUDAdataspaces& CdssNEW );
+
+unsigned int CUDAprognosticatespaceneeded( CUDAdataspaces& Cdss, CUDAfcptr& fctop );
+
+void flattenformulaclassforCUDA( const formulaclass* fc, CUDAdataspaces& Cdss );
+
+
+
+
+inline CUDAvalms to_mtbool( const CUDAvalms v )
+{
+    CUDAvalms res;
+    res.t = mtbool;
+    switch (v.t)
+    {
+    case mtbool:
+        {
+            res.v.bv = v.v.bv;
+            break;
+        }
+    case mtdiscrete:
+        {
+            res.v.bv = (bool)v.v.iv;
+            break;
+        }
+    case mtcontinuous:
+        {
+            res.v.bv = (bool)v.v.dv;
+            break;
+        }
+    default:
+        std::cout << "Not yet implemented to_mtbool type\n";
+        res.v.bv = false;
+        break;
+    }
+    return res;
+}
+
+
+
+inline CUDAvalms to_mtdiscrete( const CUDAvalms v )
+{
+    CUDAvalms res;
+    res.t = mtdiscrete;
+    switch (v.t)
+    {
+    case mtbool:
+        res.v.iv = v.v.bv ? 1 : 0;
+        break;
+    case mtdiscrete:
+        res.v.iv = v.v.iv;
+        break;
+    case mtcontinuous:
+        res.v.iv = v.v.dv;
+        break;
+    default:
+        std::cout << "Not yet implemented to_mtdiscrete type\n";
+        break;
+    }
+    return res;
+}
+
+
+
+inline CUDAvalms to_mtcontinuous( const CUDAvalms v )
+{
+    CUDAvalms res;
+    res.t = mtcontinuous;
+    switch (v.t)
+    {
+    case mtbool:
+        res.v.dv = v.v.bv;
+        break;
+    case mtdiscrete:
+        res.v.dv = v.v.iv;
+        break;
+    case mtcontinuous:
+        res.v.dv = v.v.dv;
+        break;
+    default:
+        std::cout << "Not yet implemented to_mtcontinuous type\n";
+        break;
+    }
+    return res;
+}
+
+inline CUDAvalms to_mtset( const CUDAvalms v )
+{
+    CUDAvalms res;
+    res.t = mtset;
+    switch (v.t)
+    {
+    case mtbool:
+        {
+            res.v.bv = v.v.bv;
+            res.v.seti.st = mtbool;
+            res.v.seti.sz = 1;
+            std::cout << "No support for forming sets within a GPU call\n";
+            break;
+        }
+    case mtdiscrete:
+        {
+            res.v.dv = v.v.bv;
+            res.v.seti.st = mtdiscrete;
+            res.v.seti.sz = 1;
+            std::cout << "No support for forming sets within a GPU call\n";
+            res.v.dv = v.v.iv;
+            break;
+        }
+    case mtcontinuous:
+        {
+            res.v.dv = v.v.bv;
+            res.v.seti.st = mtcontinuous;
+            res.v.seti.sz = 1;
+            std::cout << "No support for forming sets within a GPU call\n";
+            break;
+        }
+    case mtset:
+        {
+            res.v.seti.sz = v.v.seti.sz;
+            res.v.seti.st = v.v.seti.st;
+            res.v.seti.ptr = v.v.seti.ptr;
+            break;
+        }
+    case mttuple:
+        {
+            if (res.t != mttuple)
+                std::cout << "No support for converting tuple to set within a GPU call\n";
+            res.v.seti.sz = v.v.seti.sz;
+            res.v.seti.st = v.v.seti.st;
+            res.v.seti.ptr = v.v.seti.ptr;
+            break;
+        }
+    default:
+        {
+            std::cout << "Not yet implemented to_mtcontinuous type\n";
+            break;
+        }
+    }
+    return res;
+}
+
+
+/*
+ *valms operator=(const CUDAvalms& a1)
+{
+    valms a2;
+    a2.t = a1.t;
+    switch (a1.t) {
+    case measuretype::mtcontinuous:
+        a2.v.dv = a1.v.dv;
+        break;
+    case measuretype::mtdiscrete:
+        a2.v.iv = a1.v.iv;
+        break;
+    case measuretype::mtbool:
+        a2.v.bv = a1.v.bv;
+        break;
+    default:
+        std::cout << "Not yet implemented operator = between CUDAvalms and valms type\n";
+        break;
+    }
+    return a2;
+}
+*/
+
+inline bool operator==(const CUDAvalms& a1, const valms& a2)
+{
+    if (a1.t != a2.t)
+        return false;
+    switch (a1.t) {
+    case measuretype::mtcontinuous:
+        return a2.v.dv == a1.v.dv;
+    case measuretype::mtdiscrete:
+        return a2.v.iv == a1.v.iv;
+    case measuretype::mtbool:
+        return a2.v.bv == a1.v.bv;
+    default:
+        std::cout << "Not yet implemented operator == between CUDAvalms and valms type\n";
+        return false;
+    }
+}
+
+inline valms CUDAtovalms(const CUDAvalms& a1)
+{
+    valms a2;
+    a2.t = a1.t;
+    switch (a1.t) {
+    case measuretype::mtcontinuous:
+        a2.v.dv = a1.v.dv;
+        break;
+    case measuretype::mtdiscrete:
+        a2.v.iv = a1.v.iv;
+        break;
+    case measuretype::mtbool:
+        a2.v.bv = a1.v.bv;
+        break;
+    default:
+        std::cout << "Not yet implemented operator = between CUDAvalms and valms type\n";
+        break;
+    }
+    return a2;
+}
+
+
+inline bool operator==(const valms& a1, const CUDAvalms& a2)
+{
+    if (a1.t != a2.t)
+        return false;
+    switch (a1.t) {
+    case measuretype::mtcontinuous:
+        return a2.v.dv == a1.v.dv;
+    case measuretype::mtdiscrete:
+        return a2.v.iv == a1.v.iv;
+    case measuretype::mtbool:
+        return a2.v.bv == a1.v.bv;
+    default:
+        std::cout << "Not yet implemented operator == between CUDAvalms and valms type\n";
+        return false;
+    }
+}
+
+__device__ CUDAvalms CUDAevalinternal( CUDAextendedcontext& Cec, const CUDAfcptr Cfcin );
+
+
+void childCUDAspawnwithcriterion(formulaclass& fc, namedparams& context, bool* &crit, CUDAvalms* &out, unsigned int& sz, const int threadnumber );
+__device__ bool CUDAto_mtbool( const CUDAvalms v );
+__device__  LONGINT CUDAto_mtdiscrete( const CUDAvalms v );
+
+__device__  double CUDAto_mtcontinuous( const CUDAvalms v );
+
+
+
+
+
+__device__ inline void populateCUDAfnarraydevice( CUDAliteral* lits, const unsigned int litssize ) // absolutely bizarre, the second argument must be int not unsigned int
+;
+__global__ inline void populateCUDAfnarray( CUDAextendedcontext* Cecs, const unsigned int sz );
+__global__ inline void populateCUDAfnarraysingle( CUDAextendedcontext* Cec );
+
+__device__ inline CUDAvalms CUDAlookupnamedvariable(const CUDAextendedcontext& Cec, const CUDAnamedvariableptr& Cnvptr, unsigned int count, const measuretype& mt);
+inline bool CUDAfindfunction( std::vector<CUDAnamedvariable>& Cnvv,
+    std::map<std::string,std::pair<CUDAliteral,std::vector<CUDAvalms>>> fnptrs,
+    std::string nm, CUDAliteral& Cl);
+void mttranslatetoCUDAset( setitr* seti, CUDAvalms& nv, CUDAdataspaces& Cdss );
+unsigned int CUDAprognosticatespaceneeded( CUDAdataspaces& Cdss, CUDAfcptr& fctop);
+
+
+void flattencontextforCUDA( const namedparams& context, const unsigned int offset, CUDAdataspaces* Cdss, CUDAdataspaces& CdssNEW );
+
+
+
+#endif // CUDA_CUH
